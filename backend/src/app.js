@@ -5,6 +5,8 @@ import { rateLimit } from "express-rate-limit";
 
 import { parseAllowedOrigins } from "./utils/validateEnv.js";
 import healthRoutes from "./routes/healthRoutes.js";
+import boardRoutes from "./routes/boardRoutes.js";
+import cardRoutes from "./routes/cardRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 /**
@@ -55,6 +57,8 @@ export const createApp = (env = process.env) => {
   );
 
   app.use("/api/health", healthRoutes);
+  app.use("/api/boards", boardRoutes);
+  app.use("/api/cards", cardRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
