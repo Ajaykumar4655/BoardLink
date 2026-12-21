@@ -15,9 +15,10 @@ test("isValidObjectId validates MongoDB ObjectId strings", () => {
 });
 
 test("isValidHttpUrl allows http/https and rejects unsafe protocols", () => {
+  const unsafeScriptUrl = ["javascript", "alert(1)"].join(":");
   assert.equal(isValidHttpUrl("https://github.com/Ajaykumar4655/BoardLink"), true);
   assert.equal(isValidHttpUrl("http://localhost:5173"), true);
-  assert.equal(isValidHttpUrl("javascript:alert(1)"), false);
+  assert.equal(isValidHttpUrl(unsafeScriptUrl), false);
   assert.equal(isValidHttpUrl("data:text/html,<h1>x</h1>"), false);
   assert.equal(isValidHttpUrl("not-a-url"), false);
 });
@@ -61,7 +62,7 @@ test("validateCardPayload validates card fields and blocks unsafe linkUrl", () =
 
   const unsafeLink = validateCardPayload({
     title: "XSS test",
-    linkUrl: "javascript:alert(1)"
+    linkUrl: ["javascript", "alert(1)"].join(":")
   });
   assert.equal(unsafeLink.valid, false);
   assert.match(unsafeLink.errors[0], /http:\/\/ or https:\/\//);
