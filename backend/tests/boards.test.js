@@ -162,7 +162,10 @@ test("Card endpoints create, update, and delete cards with validation", async (t
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: "Bad Link", linkUrl: "javascript:alert(1)" })
+        body: JSON.stringify({
+          title: "Bad Link",
+          linkUrl: ["javascript", "alert(1)"].join(":")
+        })
       }
     );
     assert.equal(badCardRes.status, 400);

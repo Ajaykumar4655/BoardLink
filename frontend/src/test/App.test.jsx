@@ -28,7 +28,7 @@ describe("getApiBaseUrl", () => {
 });
 
 describe("App BoardLink workspace", () => {
-  it("loads boards and cards and renders live API status", async () => {
+  it("loads boards, displays progress, filters cards, and renders safe links", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
       if (url.endsWith("/health")) {
         return Promise.resolve(jsonResponse({ status: "OK" }));
@@ -42,8 +42,8 @@ describe("App BoardLink workspace", () => {
                 _id: "b1",
                 title: "Sprint 2",
                 description: "Core board features",
-                color: "blue",
-                cardCount: 1
+                color: "indigo",
+                cardCount: 2
               }
             ]
           })
@@ -62,9 +62,18 @@ describe("App BoardLink workspace", () => {
                   boardId: "b1",
                   title: "Design schema",
                   description: "Mongoose models",
-                  status: "todo",
+                  status: "done",
                   priority: "high",
                   linkUrl: "https://example.com/docs"
+                },
+                {
+                  _id: "c2",
+                  boardId: "b1",
+                  title: "Polish UI animations",
+                  description: "Lightweight transitions",
+                  status: "todo",
+                  priority: "low",
+                  linkUrl: ""
                 }
               ]
             }
@@ -81,15 +90,22 @@ describe("App BoardLink workspace", () => {
     await waitFor(() => {
       expect(screen.getByText("API: online")).toBeInTheDocument();
       expect(screen.getByText("Design schema")).toBeInTheDocument();
+      expect(screen.getByText("50%")).toBeInTheDocument();
     });
 
-    expect(screen.getByText("https://example.com/docs")).toHaveAttribute(
+    expect(screen.getByText("https://example.com/docs").closest("a")).toHaveAttribute(
       "href",
       "https://example.com/docs"
     );
+
+    fireEvent.change(screen.getByLabelText("Search cards"), {
+      target: { value: "Polish" }
+    });
+    expect(screen.queryByText("Design schema")).not.toBeInTheDocument();
+    expect(screen.getByText("Polish UI animations")).toBeInTheDocument();
   });
 
-  it("creates a new card and updates its column status", async () => {
+  it("creates a card, moves workflow stage via quick button, and supports inline edit", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation((url, options = {}) => {
       if (url.endsWith("/health")) {
         return Promise.resolve(jsonResponse({ status: "OK" }));
@@ -130,9 +146,9 @@ describe("App BoardLink workspace", () => {
             data: {
               _id: "c2",
               boardId: "b1",
-              title: "Implement auth",
-              priority: "medium",
-              status: body.status
+              title: body.title || "Implement auth",
+              priority: body.priority || "medium",
+              status: body.status || "in_progress"
             }
           })
         );
@@ -155,12 +171,20 @@ describe("App BoardLink workspace", () => {
       expect(screen.getByText("Implement auth")).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByLabelText("Move Implement auth"), {
-      target: { value: "done" }
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Start →" }));
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Move Implement auth")).toHaveValue("done");
+      expect(screen.getByLabelText("Move Implement auth")).toHaveValue("in_progress");
+    });
+
+    fireEvent.click(screen.getByLabelText("Edit Implement auth"));
+    fireEvent.change(screen.getByDisplayValue("Implement auth"), {
+      target: { value: "Implement JWT auth" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Implement JWT auth")).toBeInTheDocument();
     });
   });
 });
